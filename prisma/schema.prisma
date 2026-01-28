@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+//////////////////////
+// USER / AUTH
+//////////////////////
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  role      Role     @default(TENANT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  requests Request[]
+
+  @@map("users")
+}
+
+enum Role {
+  ADMIN
+  STAFF
+  TENANT
+}
+
+//////////////////////
+// MEMBER (ของเดิม)
+//////////////////////
+model Member {
+  id        Int      @id @default(autoincrement())
+  firstName String   @map("first_name")
+  lastName  String   @map("last_name")
+  email     String   @unique
+  phone     String?
+  address   String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("members")
+}
+
+//////////////////////
+// ROOM
+//////////////////////
+model Room {
+  id        Int        @id @default(autoincrement())
+  roomNo    String     @unique @map("room_no")
+  floor     Int
+  price     Float
+  roomType  String     @map("room_type")
+  status    RoomStatus @default(AVAILABLE)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  dormId    Int
+
+  dorm        Dorm          @relation(fields: [dormId], references: [id])
+  requests    Request[]
+  Roombooking Roombooking[]
+
+  @@map("rooms")
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+}
+
+
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+//////////////////////
+// DORM
+//////////////////////
+model Dorm {
+  id          Int     @id @default(autoincrement())
+  name        String
+  description String? @db.Text
+  address     String? @db.Text
+  phone       String?
+  isActive    Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  rooms Room[]
+
+  @@map("dorms")
+}
+
+//////////////////////
+// STUDENT
+//////////////////////
+model Student {
+  id          Int     @id @default(autoincrement())
+  studentCode String  @unique @map("student_code")
+  firstName   String  @map("first_name")
+  lastName    String  @map("last_name")
+  email       String? @unique
+  phone       String?
+  faculty     String?
+  major       String?
+  year        Int?
+  address     String? @db.Text
+
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  Roombooking Roombooking[]
+
+  @@map("students")
+}
+
+model Roombooking {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  roomId    Int
+  startDate DateTime @map("start_date")
+  endDate   DateTime @map("end_date")
+
+  status BookingStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id])
+  room    Room    @relation(fields: [roomId], references: [id])
+
+  @@map("roombookings")
+}
+
+enum BookingStatus {
+  PENDING // รออนุมัติ
+  APPROVED // อนุมัติแล้ว
+  REJECTED // ถูกปฏิเสธ
+  CANCELLED // ยกเลิก
+}
